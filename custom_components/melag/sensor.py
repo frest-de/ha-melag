@@ -473,7 +473,6 @@ SENSORS: tuple[MelagSensorDescription, ...] = (
         suggested_display_precision=0,
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=_value(KEY_REMAINING),
-        devices=frozenset({DEVICE_MELATHERM}),
     ),
     MelagSensorDescription(
         key=KEY_ELAPSED,
@@ -485,7 +484,6 @@ SENSORS: tuple[MelagSensorDescription, ...] = (
         suggested_display_precision=0,
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=_value(KEY_ELAPSED),
-        devices=frozenset({DEVICE_MELATHERM}),
     ),
     MelagSensorDescription(
         key=KEY_HOLD,
@@ -506,7 +504,6 @@ SENSORS: tuple[MelagSensorDescription, ...] = (
         icon="mdi:format-list-numbered",
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=_value(KEY_PARTIAL_CYCLE),
-        devices=frozenset({DEVICE_MELATHERM}),
     ),
     MelagSensorDescription(
         key=KEY_VOLTAGE,

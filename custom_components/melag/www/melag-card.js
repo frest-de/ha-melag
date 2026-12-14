@@ -309,8 +309,29 @@ function defaults(variant) {
   };
 }
 
+function asList(value) {
+  if (Array.isArray(value)) {
+    return value.filter((item) => typeof item === "string" && item);
+  }
+  if (typeof value === "string" && value) {
+    return [value];
+  }
+  return [];
+}
+
 function merged(variant, config) {
-  return { ...defaults(variant), ...config };
+  const result = { ...defaults(variant), ...(config || {}) };
+  result.secondary = asList(
+    config && Object.prototype.hasOwnProperty.call(config, "secondary")
+      ? config.secondary
+      : result.secondary,
+  );
+  result.metrics = asList(
+    config && Object.prototype.hasOwnProperty.call(config, "metrics")
+      ? config.metrics
+      : result.metrics,
+  );
+  return result;
 }
 
 function registryEntry(hass, entityId) {
@@ -676,26 +697,31 @@ const CARD_STYLE = `
     align-items: center;
     gap: 8px;
     margin: 0 12px 12px 60px;
+    min-width: 0;
   }
   .bar-row.vertical,
   .bar-row.no-icon { margin-left: 12px; }
   .track {
-    flex: 1;
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
     height: 6px;
     border-radius: 999px;
-    background: rgba(var(--melag-rgb), 0.2);
+    background: rgba(var(--melag-rgb), 0.24);
     overflow: hidden;
   }
   .fill {
     height: 100%;
-    border-radius: 999px;
+    width: 0;
+    border-radius: inherit;
     background: rgb(var(--melag-rgb));
   }
   .fill.busy {
-    width: 35%;
-    animation: melag-slide 1.4s ease-in-out infinite;
+    width: 100%;
+    animation: melag-pulse 1.4s ease-in-out infinite;
   }
   .pct {
+    flex: 0 0 auto;
     font-size: 12px;
     font-weight: 700;
     line-height: 16px;
@@ -727,10 +753,9 @@ const CARD_STYLE = `
     color: rgb(var(--melag-rgb));
     flex: 0 0 auto;
   }
-  @keyframes melag-slide {
-    0% { margin-left: 0; }
-    50% { margin-left: 65%; }
-    100% { margin-left: 0; }
+  @keyframes melag-pulse {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 1; }
   }
 `;
 
@@ -803,11 +828,12 @@ class MelagCard extends HTMLElement {
       deviceName ||
       state?.attributes?.friendly_name ||
       root;
-    const minutes = estimateRemaining(remaining, elapsed, progress);
-    const etaDate =
-      config.show_eta || (config.secondary || []).includes("eta")
-        ? anchoredEta(this._eta, root, minutes)
-        : null;
+    const minutes = running
+      ? estimateRemaining(remaining, elapsed, progress)
+      : null;
+    const wantEta =
+      config.show_eta || (config.secondary || []).includes("eta");
+    const etaDate = wantEta ? anchoredEta(this._eta, root, minutes) : null;
     const etaClock = etaDate ? clock(hass, etaDate) : "";
     const ctx = {
       statusText: statusState ? formatState(hass, statusState) : text.unavailable,
@@ -828,8 +854,8 @@ class MelagCard extends HTMLElement {
       .filter((field) => !(config.show_eta && field === "eta" && etaClock))
       .map((field) => fieldText(field, ctx))
       .filter(Boolean);
-    const showBar = Boolean(config.show_progress) && (running || progress !== null);
-    const showEta = Boolean(config.show_eta) && Boolean(etaClock);
+    const showBar = Boolean(config.show_progress) && running;
+    const showEta = Boolean(config.show_eta) && running && Boolean(etaClock);
     const metrics = [];
     for (const key of config.metrics || []) {
       const metric = reading(hass, keys[key]);

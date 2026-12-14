@@ -175,6 +175,35 @@ class ParserTest(unittest.TestCase):
         self.assertEqual(data.program, "Universal-Programm")
         self.assertIn("Programm läuft", data.message or "")
         self.assertAlmostEqual(data.values["plateau_time"], 8)
+        self.assertNotIn("elapsed_minutes", data.values)
+        self.assertNotIn("remaining_minutes", data.values)
+
+    def test_running_vacuklav_countdown(self) -> None:
+        """The autoclave display counts up, and a phase row counts down."""
+        data = parser.parse_device(
+            _read("vacuklav_index.html"),
+            _read("vacuklav_running.html"),
+            _read("vacuklav_status.html"),
+        )
+        self.assertEqual(data.state, parser.STATE_RUNNING)
+        self.assertEqual(data.program, "Schnell-Programm B")
+        self.assertEqual(data.values["elapsed_minutes"], 12)
+        self.assertEqual(data.values["remaining_minutes"], 6)
+        self.assertEqual(data.values["partial_cycle"], "Trocknen")
+        self.assertIn("Programm läuft 12 Min.", data.message or "")
+        self.assertEqual(progress.progress_from_times(12, 6), 67)
+        self.assertNotIn("T_Web_Programmschritte", data.unmapped)
+
+        steril = _read("vacuklav_running.html").replace(
+            "Zeit bis Trocknungsende:",
+            "Zeit bis Sterilisationsende:",
+        )
+        steril_data = parser.parse_device(
+            _read("vacuklav_index.html"),
+            steril,
+            _read("vacuklav_status.html"),
+        )
+        self.assertEqual(steril_data.values["remaining_minutes"], 6)
 
     def test_fault_text_outranks_standby_marker(self) -> None:
         """A not-sterile message outranks the standby marker."""

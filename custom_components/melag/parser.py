@@ -174,6 +174,7 @@ _AUTOCLAVE_FIELDS: dict[str, _FieldTarget] = {
     "T_Web_ProtBelegt": ("value", KEY_PROTOCOLS_USED),
     "T_Web_ProtFrei": ("value", KEY_PROTOCOLS_FREE),
     "T_Web_LastProgram": ("program", "last"),
+    "T_Web_Programmschritte": ("value", KEY_PARTIAL_CYCLE),
     "#5040": ("value", KEY_TEMP_TKP),
     "#5041": ("value", KEY_CHAMBER_TEMP),
     "#5042": ("value", KEY_TEMP_TMA),
@@ -476,6 +477,12 @@ def _consume_tables(parsed: _ParseState, html: str, *, program_labels: bool) -> 
         while index < len(cells):
             text, font_ids = cells[index]
             nxt = cells[index + 1] if index + 1 < len(cells) else None
+            if nxt and _is_phase_countdown(text):
+                minutes = parse_int(nxt[0])
+                if minutes is not None:
+                    parsed.remaining = minutes
+                index += 2
+                continue
             if font_ids and nxt and not nxt[1]:
                 target = _lookup_field(field_map, font_ids)
                 if target is not None:
@@ -529,6 +536,9 @@ def _consume_banners(parsed: _ParseState, html: str) -> None:
         if not text:
             continue
         if _is_status_text(text):
+            elapsed = _elapsed_minutes(text)
+            if elapsed is not None:
+                parsed.elapsed = elapsed
             parsed.messages.append(text)
             continue
         # The first plain line in the blue display is the program name,
@@ -765,6 +775,26 @@ def _program_label(label: str) -> str | None:
     if folded.startswith("noch / still") or folded in {"noch", "still"}:
         return "remaining"
     return None
+
+
+def _is_phase_countdown(label: str) -> bool:
+    """True for a 'Zeit bis …ende' row, such as drying or sterilization."""
+    folded = label.casefold().strip(" :")
+    return folded.startswith("zeit bis ") and "ende" in folded
+
+
+def _elapsed_minutes(text: str) -> int | None:
+    """Minutes already run from a display line like 'Programm läuft 12 Min.'."""
+    folded = text.casefold()
+    if not any(
+        token in folded
+        for token in ("programm läuft", "program running", "programme en cours")
+    ):
+        return None
+    match = re.search(r"(\d+)\s*min", folded)
+    if match is None:
+        return None
+    return int(match.group(1))
 
 
 def _clock_minutes(text: str) -> tuple[int | None, int | None] | None:
