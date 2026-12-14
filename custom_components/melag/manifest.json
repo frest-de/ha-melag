@@ -1,0 +1,13 @@
+{
+  "domain": "melag",
+  "name": "MELAG (inoffiziell)",
+  "dependencies": ["frontend", "http", "lovelace"],
+  "codeowners": ["@frest-de"],
+  "config_flow": true,
+  "documentation": "https://github.com/frest-de/ha-melag",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/frest-de/ha-melag/issues",
+  "loggers": ["custom_components.melag"],
+  "version": "0.2.1"
+}

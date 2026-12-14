@@ -1,0 +1,19 @@
+{
+  "entity": {
+    "sensor": {
+      "status": {
+        "default": "mdi:information-outline",
+        "state": {
+          "idle": "mdi:check-circle-outline",
+          "running": "mdi:progress-clock",
+          "finished": "mdi:check-circle",
+          "warning": "mdi:alert",
+          "fault": "mdi:alert-octagon",
+          "aborted": "mdi:cancel",
+          "door_open": "mdi:door-open",
+          "unknown": "mdi:help-circle-outline"
+        }
+      }
+    }
+  }
+}

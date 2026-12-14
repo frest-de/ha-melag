@@ -1,0 +1,111 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect MELAG device",
+        "description": "Unofficial integration, not made or supported by MELAG. Enter the address of the device web interface, the same address you open in a browser.",
+        "data": {
+          "host": "Host",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "IP address or hostname, for example 192.168.1.50",
+          "port": "Usually 80"
+        }
+      },
+      "reconfigure": {
+        "title": "Update address",
+        "description": "The device is identified by its serial number. Only the address is changed.",
+        "data": {
+          "host": "Host",
+          "port": "Port"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The device did not respond. Check the IP address and that the web interface opens in a browser.",
+      "not_melag": "This page is not a MELAG web interface.",
+      "wrong_device": "This address belongs to a different MELAG device.",
+      "unknown": "Unexpected error while reading the device."
+    },
+    "abort": {
+      "already_configured": "This device is already configured.",
+      "reconfigure_successful": "The address was updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "MELAG options",
+        "data": {
+          "scan_interval": "Update interval (seconds)"
+        },
+        "data_description": {
+          "scan_interval": "How often Home Assistant reads the web interface. 10 to 300 seconds."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "idle": "Ready",
+          "running": "Program running",
+          "finished": "Finished successfully",
+          "warning": "Warning",
+          "fault": "Fault",
+          "aborted": "Aborted",
+          "door_open": "Door open",
+          "unknown": "Unknown"
+        }
+      },
+      "message": { "name": "Message" },
+      "program": { "name": "Program" },
+      "program_progress": { "name": "Program progress" },
+      "warning_code": { "name": "Warning code" },
+      "batch_day": { "name": "Daily batches" },
+      "batch_total": { "name": "Total batches" },
+      "batch_success": { "name": "Successful batches" },
+      "maintenance_counter": { "name": "Maintenance counter" },
+      "maintenance_date": { "name": "Maintenance date" },
+      "chamber_temperature": { "name": "Chamber temperature" },
+      "chamber_pressure": { "name": "Chamber pressure" },
+      "conductivity": { "name": "Conductivity" },
+      "a0": { "name": "A0 value" },
+      "conductivity_sump": { "name": "Sump conductivity" },
+      "chamber_temperature_protocol": { "name": "Chamber temperature protocol" },
+      "heatsink_temperature": { "name": "Heat sink temperature" },
+      "drying_temperature": { "name": "Drying temperature" },
+      "rinse_pressure": { "name": "Rinse pressure" },
+      "level_pressure": { "name": "Chamber level pressure" },
+      "conductivity_inlet": { "name": "Inlet conductivity" },
+      "liquor_amount": { "name": "Liquor amount" },
+      "temperature_tkp": { "name": "Temperature TKP" },
+      "temperature_tma": { "name": "Temperature TMA" },
+      "temperature_tkw": { "name": "Temperature TKW" },
+      "chamber_pressure_absolute": { "name": "Absolute chamber pressure" },
+      "air_pressure": { "name": "Air pressure" },
+      "rinse_value": { "name": "Rinse value" },
+      "rinse_value_2": { "name": "Rinse value 2" },
+      "rinse_count": { "name": "Rinse count" },
+      "power_on_hours": { "name": "Power-on time" },
+      "process_hours": { "name": "Process time" },
+      "plateau_time": { "name": "Plateau time" },
+      "remaining_minutes": { "name": "Time remaining" },
+      "elapsed_minutes": { "name": "Elapsed time" },
+      "hold_time": { "name": "Hold time" },
+      "partial_cycle": { "name": "Partial cycle" },
+      "voltage": { "name": "Supply voltage" },
+      "current": { "name": "Current" },
+      "frequency": { "name": "Mains frequency" },
+      "protocols_used": { "name": "Stored protocols" },
+      "protocols_free": { "name": "Free protocol memory" }
+    },
+    "binary_sensor": {
+      "running": { "name": "Program running" },
+      "problem": { "name": "Attention" }
+    }
+  }
+}

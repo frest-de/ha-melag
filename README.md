@@ -1,0 +1,84 @@
+# MELAG für Home Assistant (inoffiziell)
+
+**Inoffiziell.** Diese Integration wird nicht von MELAG hergestellt, vertrieben oder unterstützt und steht in keiner Verbindung zu MELAG. MELAG und die Modellnamen sind Marken ihrer Inhaber. Sie werden nur genannt, damit erkennbar ist, mit welchen Geräten die Integration spricht. Das Symbol ist kein MELAG-Logo und enthält keinen Markennamen.
+
+Lokale Integration für die Webinterfaces von MELAG-Reinigungs- und Sterilisationsgeräten. Home Assistant liest die Seiten aus, die das Gerät selbst ausliefert. Es wird nichts am Gerät geändert und kein Programm gestartet.
+
+Entwickelt für Geräte, die sich als **MELAtherm 10-DTA** und **Vacuklav 40-B** melden. Andere MELAG-Geräte mit demselben Webserver können funktionieren, sind aber nicht geprüft.
+
+Home Assistant 2026.1 oder neuer.
+
+## Installation über HACS
+
+HACS ist der Weg, die Integration aus dem Home-Assistant-Katalog zu holen.
+
+1. HACS öffnen, **Integrationen**, oben rechts das Menü (drei Punkte), **Benutzerdefinierte Repositories**.
+2. Repository-URL `https://github.com/frest-de/ha-melag` eintragen, Kategorie **Integration**, hinzufügen.
+3. Nach **MELAG** suchen und herunterladen.
+4. Home Assistant neu starten.
+5. **Einstellungen → Geräte & Dienste → Integration hinzufügen → MELAG**.
+
+Jedes Gerät einmal hinzufügen. Als Host die IP-Adresse eintragen, die auch im Browser funktioniert. Port ist normalerweise 80. Eine feste DHCP-Reservierung verhindert, dass sich die Adresse ändert. Wenn sie sich trotzdem ändert, die Integration öffnen und **Neu konfigurieren** wählen. Die Seriennummer bleibt die eindeutige Kennung.
+
+Unter den Optionen lässt sich das Abfrageintervall zwischen 10 und 300 Sekunden einstellen. Voreinstellung sind 15 Sekunden.
+
+## Dashboard-Karte
+
+Nach einem Neustart von Home Assistant steht die Karte **MELAG-Gerät (inoffiziell)** im Dialog **Karte hinzufügen** unter Karten. Die Status-Entität des Geräts wählen. Die Karte liest Programm, Meldung und die wichtigsten Messwerte desselben Geräts selbst. Auf der Karte steht, dass sie nicht von MELAG stammt.
+
+Der Balken erscheint, während ein Programm läuft. Eine Prozentzahl gibt es erst, wenn die Restzeit in diesem Lauf kleiner wird: die größte gesehene Restzeit gilt dann als Programmdauer. Ein Programm, das schon lief, bevor Home Assistant die Seite das erste Mal gelesen hat, bleibt ohne Prozent, bis der Zähler sich bewegt. Meldet das Gerät keine Restzeit, läuft der Balken ohne Zahl. Im Stillstand ist kein Balken zu sehen.
+
+Dieselbe Karte als YAML:
+
+```yaml
+type: custom:melag-device-card
+entity: sensor.vacuklav_40_b_status
+```
+
+Die Entitäts-ID hängt vom Gerätenamen ab. Im visuellen Editor die Status-Entität aus der Liste wählen.
+
+## Was ausgelesen wird
+
+Beide Geräte:
+
+- Status (Bereit, Programm läuft, erfolgreich beendet, Warnung, Störung, abgebrochen, Tür offen)
+- Meldungstext und Warncode, zum Beispiel `W100`
+- Programmfortschritt, sobald die Restzeit während des Laufs sinkt
+- Programm
+- Tagescharge, Gesamtchargen, erfolgreiche Chargen
+- Wartungszähler und Wartungsdatum
+- Kammertemperatur
+- Betriebsspannung und Stromaufnahme
+- Belegung des Protokollspeichers
+
+Vacuklav zusätzlich: Kammerdruck, Leitwert, die Temperaturen TKP, TMA und TKW, Luftdruck, Spülwerte, Einschalt- und Prozesszeit, Plateauzeit.
+
+MELAtherm zusätzlich: A0-Wert, Leitwert von Pumpensumpf und Wasserzulauf, Protokoll- und Trocknungstemperatur, Spül- und Niveaudruck, Flottenmenge, Laufzeit, Restzeit, Haltezeit und Teilzyklus, Netzfrequenz. Stehen Laufzeit und Restzeit zusammen auf der Seite, ergibt sich der Fortschritt daraus.
+
+`Programm läuft` und `Hinweis` sind binäre Sensoren. Hinweis ist an bei Warnung, Störung oder Abbruch.
+
+Diagnose-Sensoren stehen auf der Geräteseite unter Diagnose. Die Status-Entität trägt Softwarestände und noch nicht zugeordnete Tabellenzeilen als Attribute. Ein unbekannter Seitenmarker (`page_marker`) erscheint dort und im Protokoll, sobald ein Programm läuft, dessen HTML-Vorlage noch nicht gesehen wurde.
+
+Das Wartungsdatum ist das Datum, das das Gerät anzeigt. Die Integration leitet daraus kein eigenes Wartungsintervall ab.
+
+## Grenzen
+
+Die Geräte haben kein Login. Sie dürfen nicht aus dem Praxisnetz heraus erreichbar sein.
+
+Gelesen wird nur. Start, Abbruch und Quittierung bleiben am Gerät.
+
+Beide Geräte waren beim Erstellen der Integration nicht in einem laufenden Programm: der Vacuklav im Standby, der MELAtherm mit einer offenen Warnung. Laufende, beendete und gestörte Programme werden über den `STATE`-Kommentar der Seite und über die Schrift-IDs der Geräteoberfläche erkannt. Nach dem ersten echten Programmlauf den Attributwert `page_marker` der Status-Entität prüfen.
+
+Die Schrift-IDs `#5040` bis `#5044` bedeuten am MELAtherm und am Vacuklav unterschiedliche Messwerte. Die Zuordnung hängt vom erkannten Gerätetyp ab.
+
+## Entwicklung
+
+Der Python-Stil folgt den [Home-Assistant-Regeln](https://developers.home-assistant.io/docs/development_guidelines): Ruff formatiert, Docstrings sind im Google-Stil, gemeinsame Konstanten liegen in `const.py`.
+
+```bash
+python -m unittest discover -s tests -v
+python -m ruff format --check custom_components tests
+python -m ruff check custom_components tests
+```
+
+Die Seiten in `tests/fixtures` sind kurze, erfundene Beispiele. Sie enthalten keine Messwerte aus einem Betrieb.
