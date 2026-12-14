@@ -107,5 +107,11 @@
       "running": { "name": "Program running" },
       "problem": { "name": "Attention" }
     }
+  },
+  "services": {
+    "reload_code": {
+      "name": "Reload code",
+      "description": "Load this integration's files from disk again without restarting Home Assistant."
+    }
   }
 }

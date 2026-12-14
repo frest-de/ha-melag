@@ -107,5 +107,11 @@
       "running": { "name": "Programm läuft" },
       "problem": { "name": "Hinweis" }
     }
+  },
+  "services": {
+    "reload_code": {
+      "name": "Code neu laden",
+      "description": "Die Dateien dieser Integration erneut von der Festplatte laden, ohne Home Assistant neu zu starten."
+    }
   }
 }

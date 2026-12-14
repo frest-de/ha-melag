@@ -18,9 +18,8 @@ _MODULE_URL = f"{_MODULE_PATH}?v={VERSION}"
 
 async def async_register_card(hass: HomeAssistant) -> None:
     """Make the card available in the dashboard card picker."""
-    if hass.data.get(DATA_CARD_REGISTERED):
-        return
-    hass.data[DATA_CARD_REGISTERED] = True
+    if not hass.data.get(DATA_CARD_REGISTERED):
+        hass.data[DATA_CARD_REGISTERED] = True
     try:
         await hass.http.async_register_static_paths(
             [StaticPathConfig(CARD_URL, Path(__file__).parent / "www", False)]
