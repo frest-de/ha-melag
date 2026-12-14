@@ -5,7 +5,7 @@ from datetime import timedelta
 from homeassistant.const import Platform
 
 DOMAIN = "melag"
-VERSION = "0.2.2"
+VERSION = "0.2.3"
 
 CARD_FILENAME = "melag-card.js"
 CARD_URL = "/melag_card"

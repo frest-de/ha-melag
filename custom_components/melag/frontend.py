@@ -16,6 +16,20 @@ _MODULE_PATH = f"{CARD_URL}/{CARD_FILENAME}"
 _MODULE_URL = f"{_MODULE_PATH}?v={VERSION}"
 
 
+def _drop_stale_card_urls(hass: HomeAssistant) -> None:
+    """Drop older card modules so a browser reload uses the current file."""
+    extra = hass.data.get("frontend_extra_js_url")
+    if not isinstance(extra, set):
+        return
+    stale = [
+        url
+        for url in extra
+        if url.split("?", 1)[0] == _MODULE_PATH and url != _MODULE_URL
+    ]
+    for url in stale:
+        extra.discard(url)
+
+
 async def async_register_card(hass: HomeAssistant) -> None:
     """Make the card available in the dashboard card picker."""
     if not hass.data.get(DATA_CARD_REGISTERED):
@@ -26,6 +40,7 @@ async def async_register_card(hass: HomeAssistant) -> None:
         )
     except RuntimeError:
         _LOGGER.debug("Card path is already registered")
+    _drop_stale_card_urls(hass)
     add_extra_js_url(hass, _MODULE_URL)
 
     lovelace = hass.data.get("lovelace")

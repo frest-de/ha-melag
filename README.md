@@ -23,20 +23,28 @@ Jedes Gerät einmal hinzufügen. Als Host die IP-Adresse eintragen, die auch im 
 
 Unter den Optionen lässt sich das Abfrageintervall zwischen 10 und 300 Sekunden einstellen. Voreinstellung sind 15 Sekunden.
 
-## Dashboard-Karte
+## Dashboard-Karten
 
-Die Karte **MELAG-Gerät (inoffiziell)** steht im Dialog **Karte hinzufügen** unter Karten. Fehlt sie, die Seite im Browser neu laden. Die Status-Entität des Geräts wählen. Die Karte liest Programm, Meldung und die wichtigsten Messwerte desselben Geräts selbst. Auf der Karte steht, dass sie nicht von MELAG stammt.
+Im Dialog **Karte hinzufügen** gibt es zwei Karten. Fehlen sie, die Seite im Browser neu laden.
 
-Der Balken erscheint, während ein Programm läuft. Eine Prozentzahl gibt es erst, wenn die Restzeit in diesem Lauf kleiner wird: die größte gesehene Restzeit gilt dann als Programmdauer. Ein Programm, das schon lief, bevor Home Assistant die Seite das erste Mal gelesen hat, bleibt ohne Prozent, bis der Zähler sich bewegt. Meldet das Gerät keine Restzeit, läuft der Balken ohne Zahl. Im Stillstand ist kein Balken zu sehen.
+**MELAG-Gerät** zeigt Name, Status und wählbare Messwerte, im Aufbau einer Mushroom-Karte. **MELAG-Fortschritt** zeigt zusätzlich den Balken und die voraussichtliche Fertigstellungszeit als Uhrzeit.
 
-Dieselbe Karte als YAML:
+Im Editor lassen sich Name, Symbol oder Icon, Farbe, Ausrichtung, die Zeilen, die Messwerte, der Balken, die Uhrzeit und die Aktionen beim Tippen einstellen. Die Entität kann ein beliebiger Sensor des Geräts sein. Die Karte findet die übrigen Werte desselben Geräts selbst.
+
+Der Balken erscheint, während ein Programm läuft. Eine Prozentzahl gibt es erst, wenn die Restzeit in diesem Lauf kleiner wird: die größte gesehene Restzeit gilt dann als Programmdauer. Ein Programm, das schon lief, bevor Home Assistant die Seite das erste Mal gelesen hat, bleibt ohne Prozent, bis der Zähler sich bewegt. Meldet das Gerät keine Restzeit, läuft der Balken ohne Zahl. Die Uhrzeit ist der Zeitpunkt, zu dem die aktuelle Restzeit abläuft. Im Stillstand sind Balken und Uhrzeit ausgeblendet.
 
 ```yaml
 type: custom:melag-device-card
 entity: sensor.vacuklav_40_b_status
 ```
 
-Die Entitäts-ID hängt vom Gerätenamen ab. Im visuellen Editor die Status-Entität aus der Liste wählen.
+```yaml
+type: custom:melag-progress-card
+entity: sensor.vacuklav_40_b_status
+show_eta: true
+```
+
+Die Entitäts-ID hängt vom Gerätenamen ab. Im visuellen Editor den Sensor aus der Liste wählen.
 
 ## Was ausgelesen wird
 
