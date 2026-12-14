@@ -23,7 +23,10 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.helpers.translation import async_invalidate_translations
-from homeassistant.loader import BASE_PRELOAD_PLATFORMS
+from homeassistant.loader import (
+    BASE_PRELOAD_PLATFORMS,
+    async_clear_custom_components_cache,
+)
 
 from .const import DOMAIN, VERSION
 
@@ -179,14 +182,25 @@ async def _async_reload_after_update(hass: HomeAssistant) -> None:
     await _async_reload_if_updated(hass)
 
 
+def _refresh_brand_metadata(hass: HomeAssistant) -> None:
+    """Drop the cached directory listing so a new brand icon is visible.
+
+    The loader records ``brand`` only while scanning custom components.
+    An update writes ``brand/icon.png`` without a restart, and the
+    Marketplace keeps serving the placeholder until that scan runs again.
+    """
+    async_clear_custom_components_cache(hass)
+
+
 async def _async_reload_if_updated(hass: HomeAssistant) -> None:
-    """Reload changed Python, or dismiss the repair when only files changed."""
+    """Reload changed Python, or refresh brand metadata when only files changed."""
     if hass.data.get(_RELOADING):
         return
     signature = await hass.async_add_executor_job(_signature)
     if signature == _RUNNING_CODE:
+        _refresh_brand_metadata(hass)
         _clear_restart_repairs(hass)
-        _LOGGER.debug("Update did not change Python; restart repair cleared")
+        _LOGGER.debug("Update did not change Python; brand metadata refreshed")
         return
     try:
         await _async_reload_code(hass)
@@ -256,6 +270,7 @@ async def _async_reload_code(hass: HomeAssistant) -> None:
             ) from err
         loaded = sys.modules.get(f"{_PACKAGE}.const")
         version = getattr(loaded, "VERSION", VERSION)
+        _refresh_brand_metadata(hass)
         async_invalidate_translations(hass, {DOMAIN})
         _clear_restart_repairs(hass)
         _LOGGER.info("Loaded integration files from disk, version %s", version)
