@@ -1,10 +1,9 @@
 """Shared entity base for MELAG devices."""
 
-from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN, MANUFACTURER
+from .const import DEFAULT_PORT, DOMAIN, MANUFACTURER
 from .coordinator import MelagCoordinator
 
 
@@ -25,9 +24,8 @@ class MelagEntity(CoordinatorEntity[MelagCoordinator]):
         """Return the instrument recorded in the device registry."""
         data = self.coordinator.data
         entry = self.coordinator.config_entry
-        host = entry.data[CONF_HOST]
-        port = entry.data[CONF_PORT]
-        url = f"http://{host}" if port == 80 else f"http://{host}:{port}"
+        host, port = self.coordinator.client.host, self.coordinator.client.port
+        url = f"http://{host}" if port == DEFAULT_PORT else f"http://{host}:{port}"
         return DeviceInfo(
             identifiers={(DOMAIN, data.serial or entry.entry_id)},
             manufacturer=MANUFACTURER,

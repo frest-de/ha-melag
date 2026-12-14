@@ -77,6 +77,7 @@ from .const import (
     KEY_TEMP_TMA,
     KEY_VOLTAGE,
     KEY_WARNING_CODE,
+    MAX_STATE_LENGTH,
     STATE_ABORTED,
     STATE_DOOR,
     STATE_FAULT,
@@ -433,7 +434,7 @@ SENSORS: tuple[MelagSensorDescription, ...] = (
         name="Power-on time",
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.HOURS,
-        state_class=SensorStateClass.MEASUREMENT,
+        state_class=SensorStateClass.TOTAL_INCREASING,
         suggested_display_precision=0,
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=_value(KEY_POWER_ON_HOURS),
@@ -445,7 +446,7 @@ SENSORS: tuple[MelagSensorDescription, ...] = (
         name="Process time",
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.HOURS,
-        state_class=SensorStateClass.MEASUREMENT,
+        state_class=SensorStateClass.TOTAL_INCREASING,
         suggested_display_precision=0,
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=_value(KEY_PROCESS_HOURS),
@@ -471,7 +472,6 @@ SENSORS: tuple[MelagSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfTime.MINUTES,
         icon="mdi:timer-sand",
         suggested_display_precision=0,
-        entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=_value(KEY_REMAINING),
     ),
     MelagSensorDescription(
@@ -482,7 +482,6 @@ SENSORS: tuple[MelagSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfTime.MINUTES,
         icon="mdi:timer-outline",
         suggested_display_precision=0,
-        entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=_value(KEY_ELAPSED),
     ),
     MelagSensorDescription(
@@ -594,7 +593,15 @@ class MelagSensor(MelagEntity, SensorEntity):
         """Return the current value."""
         if self.entity_description.key == KEY_PROGRESS:
             return self.coordinator.program_progress
-        return self.entity_description.value_fn(self.coordinator.data)
+        value = self.entity_description.value_fn(self.coordinator.data)
+        if self.entity_description.device_class == SensorDeviceClass.DATE:
+            return value if isinstance(value, date) else None
+        if isinstance(value, str):
+            value = value.strip()
+            if len(value) > MAX_STATE_LENGTH:
+                return f"{value[: MAX_STATE_LENGTH - 1]}…"
+            return value or None
+        return value
 
     @property
     def extra_state_attributes(self) -> dict[str, object] | None:

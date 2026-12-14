@@ -66,9 +66,19 @@ MELAtherm zusätzlich: A0-Wert, Leitwert von Pumpensumpf und Wasserzulauf, Proto
 
 `Programm läuft` und `Hinweis` sind binäre Sensoren. Hinweis ist an bei Warnung, Störung oder Abbruch.
 
-Diagnose-Sensoren stehen auf der Geräteseite unter Diagnose. Die Status-Entität trägt Softwarestände und noch nicht zugeordnete Tabellenzeilen als Attribute. Ein unbekannter Seitenmarker (`page_marker`) erscheint dort und im Protokoll, sobald ein Programm läuft, dessen HTML-Vorlage noch nicht gesehen wurde.
+Diagnose-Sensoren stehen auf der Geräteseite unter Diagnose. Die Status-Entität trägt Softwarestände und noch nicht zugeordnete Tabellenzeilen als Attribute. Ein unbekannter Seitenmarker (`page_marker`) erscheint dort und einmal im Protokoll, sobald ein Programm läuft, dessen HTML-Vorlage noch nicht gesehen wurde. Die Diagnosedaten enthalten weder Adresse noch Seriennummer.
 
-Das Wartungsdatum ist das Datum, das das Gerät anzeigt. Die Integration leitet daraus kein eigenes Wartungsintervall ab.
+Das Wartungsdatum ist das Datum, das das Gerät anzeigt. Es ist ein Datumssensor: Home Assistant und die Karten zeigen es im Format der eingestellten Sprache, auf Deutsch also zum Beispiel `01.06.2024`. Ist das Feld am Gerät leer oder unlesbar, ist der Sensor unbekannt. Die Integration leitet daraus kein eigenes Wartungsintervall ab. Auch die Software-Daten in den Attributen der Status-Entität stehen als ISO-Datum (`2024-06-01`) dort.
+
+Messwerte auf den Karten werden wie in Home Assistant formatiert, also mit der eingestellten Nachkommastellenzahl, dem Dezimalzeichen der Sprache und der Einheit. Restzeit und Laufzeit sind normale Sensoren, keine Diagnose-Sensoren. Einschalt- und Prozesszeit zählen als steigende Summen (`total_increasing`). Nach dem Update auf 0.2.6 kann Home Assistant deshalb einmalig unter **Entwicklerwerkzeuge → Statistiken** eine Korrektur für diese beiden Sensoren anbieten.
+
+## Abfrage und Stabilität
+
+Pro Abfrage liest die Integration die Programmseite und die Statusseite gleichzeitig, beim MELAtherm zusätzlich die Ein-/Ausgabeseite. Es sind nie mehr als zwei Anfragen gleichzeitig an einem Gerät offen. Die Startseite mit Modell und Typ wird nur einmal pro Stunde gelesen. Jede Anfrage hat ein Zeitlimit von 10 Sekunden. Eine abgebrochene Verbindung wird einmal wiederholt.
+
+Fällt nur die Status- oder Ein-/Ausgabeseite einmal aus, bleiben ihre letzten Werte bis zu fünf Minuten stehen. Fällt die Programmseite aus, ist das Gerät bis zur nächsten erfolgreichen Abfrage nicht verfügbar. So bleibt der Status nie auf einem alten Wert stehen.
+
+Am Vacuklav gilt der Seitenmarker `PROGLAUF_ENDE` als beendetes Programm, auch wenn auf der Seite noch Text eines laufenden Programms steht.
 
 ## Grenzen
 

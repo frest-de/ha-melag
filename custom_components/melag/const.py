@@ -5,7 +5,7 @@ from datetime import timedelta
 from homeassistant.const import Platform
 
 DOMAIN = "melag"
-VERSION = "0.2.5"
+VERSION = "0.2.6"
 
 CARD_FILENAME = "melag-card.js"
 CARD_URL = "/melag_card"
@@ -17,6 +17,17 @@ DEFAULT_SCAN_INTERVAL = 15
 MANUFACTURER = "MELAG"
 MAX_SCAN_INTERVAL = 300
 MIN_SCAN_INTERVAL = 10
+
+# The embedded web servers are slow; never send more than two requests at once.
+MAX_PARALLEL_REQUESTS = 2
+REQUEST_TIMEOUT = 10
+CONNECT_TIMEOUT = 5
+RETRY_DELAY = 1.0
+# Seconds the start page (model, serial) is reused before it is read again.
+INDEX_REFRESH_SECONDS = 3600
+# Seconds a page that failed once may be replaced by its last good copy.
+STALE_PAGE_SECONDS = 300
+MAX_STATE_LENGTH = 255
 
 DEVICE_AUTOCLAVE = "autoclave"
 DEVICE_MELATHERM = "melatherm"

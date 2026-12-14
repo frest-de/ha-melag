@@ -57,7 +57,7 @@ parser, progress = _load_parser()
 
 
 def _read(name: str) -> str:
-    return parser.decode_html((FIXTURES / name).read_bytes())
+    return parser.decode_html((FIXTURES / name).read_bytes()).replace("\r\n", "\n")
 
 
 class ParserTest(unittest.TestCase):
@@ -204,6 +204,96 @@ class ParserTest(unittest.TestCase):
             _read("vacuklav_status.html"),
         )
         self.assertEqual(steril_data.values["remaining_minutes"], 6)
+
+    def test_finished_vacuklav_is_not_running(self) -> None:
+        """The end marker contains PROG but means the program is over."""
+        data = parser.parse_device(
+            _read("vacuklav_index.html"),
+            _read("vacuklav_finished.html"),
+            _read("vacuklav_status.html"),
+        )
+        self.assertEqual(data.state, parser.STATE_FINISHED)
+        self.assertNotEqual(data.state, parser.STATE_RUNNING)
+        self.assertEqual(data.page_marker, "PROGLAUF_ENDE")
+        self.assertEqual(data.program, "Schnell-Programm B")
+        self.assertEqual(data.message, "Programm erfolgreich beendet.")
+        self.assertEqual(data.device_time, datetime(2024, 1, 1, 9, 30))
+        self.assertIsNone(data.values.get("remaining_minutes"))
+        self.assertIsNone(data.values.get("elapsed_minutes"))
+        self.assertEqual(data.values["batch_total"], 11)
+        self.assertEqual(data.values["batch_day"], 2)
+        self.assertAlmostEqual(data.values["chamber_temperature"], 85.5)
+        self.assertAlmostEqual(data.values["chamber_pressure"], 0.02)
+        cycle = progress.CycleProgress()
+        self.assertEqual(cycle.update(data.state, None), 100)
+
+    def test_end_marker_outranks_leftover_running_text(self) -> None:
+        """A running line left on the end page does not restart the program."""
+        finished = _read("vacuklav_finished.html").replace(
+            "</table>\n\n</tbody>",
+            '<tr><td class="weiss" ><font id="T_BoxNote_ProgrammLauf">'
+            "Programm läuft</font>&nbsp;30&nbsp;Min.</td></tr>\n</table>\n\n</tbody>",
+            1,
+        )
+        self.assertIn("T_BoxNote_ProgrammLauf", finished)
+        data = parser.parse_device(
+            _read("vacuklav_index.html"),
+            finished,
+            _read("vacuklav_status.html"),
+        )
+        self.assertEqual(data.state, parser.STATE_FINISHED)
+        self.assertNotIn("elapsed_minutes", data.values)
+
+    def test_end_marker_variants(self) -> None:
+        """Every end marker spelling maps to finished, a program marker to running."""
+        for marker in ("PROGLAUF_ENDE", "PROG_END", "PROGRAM_FINISHED", "END"):
+            with self.subTest(marker=marker):
+                self.assertEqual(
+                    parser._state_from_marker(marker), parser.STATE_FINISHED
+                )
+        self.assertEqual(
+            parser._state_from_marker("PROGLAUF_PROG"), parser.STATE_RUNNING
+        )
+
+    def test_parse_date_formats(self) -> None:
+        """German, short and ISO dates parse; placeholders and nonsense do not."""
+        self.assertEqual(parser.parse_date("01.06.2024"), date(2024, 6, 1))
+        self.assertEqual(parser.parse_date(" 1.6.2024 "), date(2024, 6, 1))
+        self.assertEqual(parser.parse_date("01.06.24"), date(2024, 6, 1))
+        self.assertEqual(parser.parse_date("2024-06-01"), date(2024, 6, 1))
+        self.assertEqual(parser.parse_date("<b>01.06.2024</b>"), date(2024, 6, 1))
+        for raw in ("", "---", "--.--.----", "31.02.2024", "00.00.0000", "V3.100"):
+            with self.subTest(raw=raw):
+                self.assertIsNone(parser.parse_date(raw))
+
+    def test_malformed_maintenance_date_is_left_out(self) -> None:
+        """An unreadable maintenance date gives no value instead of raw text."""
+        status = _read("vacuklav_status.html").replace("01.06.2024", "--.--.----")
+        data = parser.parse_device(
+            _read("vacuklav_index.html"),
+            _read("vacuklav_standby.html"),
+            status,
+        )
+        self.assertIsNone(data.values.get("maintenance_date"))
+
+    def test_software_dates_are_iso(self) -> None:
+        """Firmware, parameter and UI dates become ISO dates for attributes."""
+        status = _read("vacuklav_status.html").replace(
+            "</table>\n</td><td>",
+            '<tr><td><font id="T_Web_VersionFirmwareDate">Datum</font></td>'
+            "<td>01.01.2024</td></tr>"
+            '<tr><td><font id="T_Web_VersionBoDate">Datum</font></td>'
+            "<td>---</td></tr>"
+            "</table>\n</td><td>",
+            1,
+        )
+        data = parser.parse_device(
+            _read("vacuklav_index.html"),
+            _read("vacuklav_standby.html"),
+            status,
+        )
+        self.assertEqual(data.info["firmware_date"], "2024-01-01")
+        self.assertNotIn("ui_date", data.info)
 
     def test_fault_text_outranks_standby_marker(self) -> None:
         """A not-sterile message outranks the standby marker."""

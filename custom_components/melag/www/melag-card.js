@@ -377,11 +377,36 @@ function formatState(hass, state) {
   return state.state;
 }
 
-function quantity(state) {
+function quantity(hass, state) {
   if (!state) {
     return "";
   }
+  if (typeof hass?.formatEntityState === "function") {
+    try {
+      return hass.formatEntityState(state);
+    } catch (_err) {
+      // Fall back to the local formatting below.
+    }
+  }
+  const lang = hass?.locale?.language || hass?.language || "de";
   const unit = state.attributes.unit_of_measurement;
+  if (state.attributes.device_class === "date") {
+    const [year, month, day] = state.state.split("-").map(Number);
+    if (year && month && day) {
+      return new Intl.DateTimeFormat(lang, { dateStyle: "medium" }).format(
+        new Date(year, month - 1, day),
+      );
+    }
+  }
+  const number = Number(state.state);
+  if (state.state !== "" && Number.isFinite(number)) {
+    const precision = registryEntry(hass, state.entity_id)?.display_precision;
+    const options = Number.isInteger(precision)
+      ? { minimumFractionDigits: precision, maximumFractionDigits: precision }
+      : { maximumFractionDigits: 2 };
+    const text = new Intl.NumberFormat(lang, options).format(number);
+    return unit ? `${text} ${unit}` : text;
+  }
   return unit ? `${state.state} ${unit}` : state.state;
 }
 
@@ -973,7 +998,7 @@ class MelagCard extends HTMLElement {
         const icon = document.createElement("ha-icon");
         icon.icon = iconFor(metric.key, metric.state);
         const value = document.createElement("span");
-        value.textContent = quantity(metric.state);
+        value.textContent = quantity(hass, metric.state);
         chip.append(icon, value);
         chips.append(chip);
       }

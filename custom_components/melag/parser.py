@@ -237,7 +237,9 @@ _IGNORED_MARKERS = {"STATUS", "INOUT", "IN+OUT", "VRP", "DOS"}
 _TAG_RE = re.compile(r"<[^>]+>")
 _WS_RE = re.compile(r"\s+")
 _NUMBER_RE = re.compile(r"-?\d+(?:[.,]\d+)?")
-_DATE_RE = re.compile(r"(\d{2})\.(\d{2})\.(\d{4})")
+_DATE_RE = re.compile(r"(?<![\d.])(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})(?![\d.])")
+_ISO_DATE_RE = re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)")
+_INFO_DATES = {INFO_FIRMWARE_DATE, INFO_PARAMETER_DATE, INFO_UI_DATE}
 _TIME_RE = re.compile(r"(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}):(\d{2})")
 _SERIAL_RE = re.compile(r"\b(\d{6}-[A-Z0-9]+)\b", re.IGNORECASE)
 _STATE_RE = re.compile(r"<!--\s*STATE:\s*([A-Za-z0-9_+-]+)\s*-->", re.IGNORECASE)
@@ -437,15 +439,35 @@ def parse_int(text: str) -> int | None:
 
 
 def parse_date(text: str) -> date | None:
-    """Parse a German date (DD.MM.YYYY)."""
-    match = _DATE_RE.search(normalize(text))
-    if not match:
+    """Parse a German date such as 01.06.2024, 1.6.2024 or 01.06.24.
+
+    ISO dates (2024-06-01) are accepted as well. Placeholders, impossible
+    dates and other text return None.
+    """
+    raw = normalize(text)
+    if not raw:
         return None
-    day, month, year = (int(part) for part in match.groups())
+    if match := _ISO_DATE_RE.search(raw):
+        year, month, day = (int(part) for part in match.groups())
+    elif match := _DATE_RE.search(raw):
+        day, month = int(match.group(1)), int(match.group(2))
+        year = int(match.group(3))
+        if len(match.group(3)) == 2:
+            year += 2000
+    else:
+        return None
+    if year < 1990:
+        return None
     try:
         return date(year, month, day)
     except ValueError:
         return None
+
+
+def _iso_date_text(text: str) -> str:
+    """Return a German date as ISO text, or the text unchanged."""
+    parsed = parse_date(text)
+    return parsed.isoformat() if parsed else text
 
 
 def _apply_index(parsed: _ParseState, html: str) -> None:
@@ -571,7 +593,7 @@ def _store_target(parsed: _ParseState, target: _FieldTarget, raw: str) -> None:
             return
         text = _plain_text(raw)
         if text:
-            parsed.info[name] = text
+            parsed.info[name] = _iso_date_text(text) if name in _INFO_DATES else text
         return
     _store_value(parsed.values, name, raw)
 
@@ -630,11 +652,17 @@ def _resolve_state(standby_html: str) -> str:
     if _is_http_error(standby_html):
         return STATE_UNKNOWN
     font_ids = set(_FONT_RE.findall(standby_html))
-    state = _state_from_marker(_page_marker(standby_html)) or STATE_UNKNOWN
+    marker_state = _state_from_marker(_page_marker(standby_html))
+    state = marker_state or STATE_UNKNOWN
     content_state = _state_from_ids(font_ids)
     banner_state = _state_from_banners(standby_html)
     for candidate in (content_state, banner_state):
-        if candidate and _SEVERITY[candidate] > _SEVERITY[state]:
+        if not candidate:
+            continue
+        # The end marker is authoritative over leftover running text.
+        if marker_state == STATE_FINISHED and candidate == STATE_RUNNING:
+            continue
+        if _SEVERITY[candidate] > _SEVERITY[state]:
             state = candidate
     if state == STATE_UNKNOWN:
         return STATE_IDLE
@@ -717,9 +745,9 @@ def _state_from_marker(marker: str | None) -> str | None:
         return STATE_RUNNING
     if "DOOR" in key:
         return STATE_DOOR
-    if any(token in key for token in ("SUCCESS", "FINISH", "DONE")):
+    if any(token in key for token in ("SUCCESS", "FINISH", "DONE", "ENDE")):
         return STATE_FINISHED
-    if key in {"END", "OK"} or key.endswith("_OK"):
+    if key in {"END", "OK"} or key.endswith(("_END", "_OK")):
         return STATE_FINISHED
     if any(token in key for token in ("STANDBY", "IDLE", "READY")):
         return STATE_IDLE

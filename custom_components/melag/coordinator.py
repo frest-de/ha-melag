@@ -27,6 +27,8 @@ _KNOWN_MARKERS = {
     "ERROR",
     "FAULT",
     "IDLE",
+    "PROGLAUF_ENDE",
+    "PROGLAUF_PROG",
     "PROGRAM",
     "READY",
     "RUNNING",
@@ -52,6 +54,7 @@ class MelagCoordinator(DataUpdateCoordinator[MelagSnapshot]):
         self.client = client
         self._cycle = CycleProgress()
         self.program_progress: int | None = None
+        self._reported_markers: set[str] = set()
         interval: timedelta = scan_interval(
             entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
         )
@@ -87,7 +90,12 @@ class MelagCoordinator(DataUpdateCoordinator[MelagSnapshot]):
             )
         )
         marker = snapshot.page_marker
-        if marker and marker.upper() not in _KNOWN_MARKERS:
+        if (
+            marker
+            and marker.upper() not in _KNOWN_MARKERS
+            and marker not in self._reported_markers
+        ):
+            self._reported_markers.add(marker)
             _LOGGER.info(
                 "Unrecognized page marker %s on %s; mapped state is %s",
                 marker,
